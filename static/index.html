@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roblox Animation Maker — Local</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">A</div>
+        <div>
+          <h1>Animation Maker</h1>
+          <p>Turn a video of a person into a Roblox R15 / R6 animation locally</p>
+        </div>
+      </div>
+      <div class="badge">Local CPU Mode</div>
+    </header>
+
+    <main class="workspace">
+      
+      <section class="panel controls-panel">
+        <div id="dropzone" class="dropzone">
+          <input id="videoInput" type="file" accept="video/*" hidden />
+          <div id="dropPrompt" class="drop-prompt">
+            <div class="drop-icon">🎬</div>
+            <strong>Drop video here or click to browse</strong>
+            <span>MP4, MOV, WebM • Best: full body facing camera (5–20s)</span>
+          </div>
+          <div id="videoPreviewWrap" class="video-preview-wrap hidden">
+            <video id="videoPreview" controls playsinline muted></video>
+            <div class="video-meta">
+              <span id="fileNameLabel">video.mp4</span>
+              <button id="changeVideoBtn" type="button" class="btn-ghost">Change Video</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="animName">Animation Name</label>
+            <input id="animName" type="text" value="MyDance" placeholder="e.g. JudasDance" />
+          </div>
+
+          <div class="field">
+            <label>Rig Type</label>
+            <div class="segmented" id="rigToggle">
+              <button type="button" data-rig="R15" class="active">R15</button>
+              <button type="button" data-rig="R6">R6</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="startTime">Start (sec)</label>
+            <input id="startTime" type="number" min="0" step="0.1" value="0" />
+          </div>
+
+          <div class="field">
+            <label for="endTime">End (sec, 0 = full)</label>
+            <input id="endTime" type="number" min="0" step="0.1" value="0" />
+          </div>
+
+          <div class="field">
+            <label for="fpsSelect">Output FPS</label>
+            <select id="fpsSelect">
+              <option value="24">24 FPS (Faster)</option>
+              <option value="30" selected>30 FPS (Standard)</option>
+              <option value="60">60 FPS (Ultra Smooth)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="smoothRange">Motion Smoothing: <span id="smoothVal">60%</span></label>
+            <input id="smoothRange" type="range" min="0" max="100" value="60" />
+          </div>
+        </div>
+
+        <div class="toggles-row">
+          <label class="switch-label">
+            <input id="centerSpot" type="checkbox" checked />
+            <span>From center spot (keep character centered)</span>
+          </label>
+          <label class="switch-label">
+            <input id="upperBodyOnly" type="checkbox" />
+            <span>Upper body only (lock legs for half-body videos)</span>
+          </label>
+          <label class="switch-label">
+            <input id="loopAnim" type="checkbox" checked />
+            <span>Loop animation</span>
+          </label>
+        </div>
+
+        <button id="makeBtn" type="button" class="btn-primary" disabled>
+          MAKE ANIMATION
+        </button>
+      </section>
+
+      
+      <section class="panel preview-panel">
+        <div class="preview-header">
+          <div class="status-pill">
+            <span id="statusDot" class="dot idle"></span>
+            <span id="statusText">IDLE — Upload a video to start</span>
+          </div>
+          <div class="segmented small" id="viewModeToggle">
+            <button type="button" data-view="rig" class="active">Roblox Rig</button>
+            <button type="button" data-view="skeleton">3D Skeleton</button>
+          </div>
+        </div>
+
+        <div id="progressCard" class="progress-card hidden">
+          <div class="steps-row">
+            <span data-step="reading">1. Reading</span>
+            <span data-step="tracking">2. Tracking Body</span>
+            <span data-step="cleaning">3. Cleaning Motion</span>
+            <span data-step="retargeting">4. Retargeting</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div id="progressBar" class="progress-bar-fill" style="width: 0%"></div>
+          </div>
+          <p id="progressMsg" class="progress-msg">Starting...</p>
+        </div>
+
+        <div id="viewport3d" class="viewport-3d"></div>
+
+        <div id="playbackBar" class="playback-bar hidden">
+          <button id="playPauseBtn" type="button" class="btn-secondary">Pause</button>
+          <input id="timelineScrubber" type="range" min="0" max="100" value="0" />
+          <select id="speedSelect" class="btn-secondary" style="padding: 6px 8px;">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.5">1.5x</option>
+          </select>
+          <button id="resetCamBtn" type="button" class="btn-ghost">Reset Cam</button>
+          <span id="timeLabel">0.00s / 0.00s</span>
+        </div>
+
+        <div id="exportBar" class="export-bar hidden">
+          <button id="downloadRbxmxBtn" type="button" class="btn-primary">
+            Download .RBXMX (Roblox Studio)
+          </button>
+          <button id="downloadJsonBtn" type="button" class="btn-secondary">
+            Download .JSON
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
